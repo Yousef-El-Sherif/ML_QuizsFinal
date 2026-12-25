@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI216 Cosmos — بنك أسئلة تعلم الآلة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Animated Space Background -->
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <div class="nebula nebula-1" aria-hidden="true"></div>
+  <div class="nebula nebula-2" aria-hidden="true"></div>
+  <div class="nebula nebula-3" aria-hidden="true"></div>
+
+  <!-- Top Navigation & Language Control Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-orbit" aria-hidden="true">
+          <span class="planet-core"></span>
+          <span class="orbit-ring"></span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-code">AI216 · DELTA UNI</span>
+          <h1 class="brand-title" data-i18n="appTitle">مرصد كويزات تعلم الآلة</h1>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <!-- Quick Score Pill -->
+        <div class="telemetry-pill" id="scorePill" title="إحصائيات التقدم">
+          <span class="dot-live"></span>
+          <span id="scoreSummaryText">0 / 413</span>
+          <span class="sep">|</span>
+          <span id="accuracySummaryText">0%</span>
+        </div>
+
+        <!-- Sync / Resume on Mobile Button -->
+        <button type="button" class="sync-open-btn" id="syncOpenBtn" title="نقل التقدم للموبايل أو نسخ رابط الاستكمال">
+          <span aria-hidden="true">📱</span>
+          <span data-i18n="syncBtnLabel">مزامنة / رابط</span>
+        </button>
+
+        <!-- Language Control Button (Matching User's 文A Icon) -->
+        <div class="lang-control-wrap" id="langControlWrap">
+          <button
+            type="button"
+            class="lang-btn"
+            id="langToggleBtn"
+            aria-expanded="false"
+            aria-haspopup="true"
+            title="تغيير لغة الأسئلة / التفسير"
+          >
+            <!-- Exact 文A icon SVG modeled on user reference -->
+            <svg class="lang-icon-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M12 16H36M24 10V16M30 16C28 28 22 36 14 42M18 25C22 31 27 36 33 40" stroke="currentColor" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M35 53L43.5 29C44 27.6 46 27.6 46.5 29L55 53M38.2 44.5H51.8" stroke="currentColor" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="lang-btn-badges">
+              <span class="mini-badge" id="badgeQ">Q: EN</span>
+              <span class="mini-badge" id="badgeExp">Exp: AR</span>
+            </span>
+            <svg class="chevron-svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/>
+            </svg>
+          </button>
+
+          <!-- Language Options Popover -->
+          <div class="lang-popover" id="langPopover" role="dialog" aria-label="إعدادات اللغة">
+            <div class="popover-header">
+              <span class="popover-title" data-i18n="langMenuTitle">التحكم في اللغة</span>
+              <button type="button" class="popover-close" id="langPopoverClose" aria-label="إغلاق">✕</button>
+            </div>
+
+            <!-- Scope Selector: Explanations only / Questions only / Both -->
+            <div class="popover-section">
+              <label class="popover-label" data-i18n="scopeLabel">عايز تغيّر لغة إيه؟</label>
+              <div class="scope-grid" role="radiogroup" aria-label="نطاق تغيير اللغة">
+                <button type="button" class="scope-btn active" data-scope="explanation">
+                  <span class="scope-icon">💡</span>
+                  <span class="scope-text" data-i18n="scopeExp">التفسير بس</span>
+                </button>
+                <button type="button" class="scope-btn" data-scope="question">
+                  <span class="scope-icon">❓</span>
+                  <span class="scope-text" data-i18n="scopeQ">الأسئلة بس</span>
+                </button>
+                <button type="button" class="scope-btn" data-scope="both">
+                  <span class="scope-icon">🌌</span>
+                  <span class="scope-text" data-i18n="scopeBoth">الاتنين مع بعض</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Action Toggle for Selected Scope -->
+            <div class="popover-section">
+              <label class="popover-label" id="targetLangLabel">اختار اللغة الجديدة للنطاق المحدد:</label>
+              <div class="target-lang-row">
+                <button type="button" class="lang-choice-btn" id="setArBtn" data-lang="ar">
+                  <span class="mini-badge">AR</span>
+                  <span>العربية</span>
+                </button>
+                <button type="button" class="lang-choice-btn" id="setEnBtn" data-lang="en">
+                  <span class="mini-badge">EN</span>
+                  <span>English</span>
+                </button>
+              </div>
+              <button type="button" class="swap-action-btn" id="quickFlipScopeBtn">
+                <span>⇄</span>
+                <span id="quickFlipLabel">بدّل لغة التفسير دلوقتي</span>
+              </button>
+            </div>
+
+            <!-- Live State Breakdown + Quick Presets -->
+            <div class="popover-section popover-status">
+              <div class="status-row">
+                <span data-i18n="qLangStatus">لغة الأسئلة والخيارات:</span>
+                <button type="button" class="inline-pill-toggle" id="directToggleQ">EN</button>
+              </div>
+              <div class="status-row">
+                <span data-i18n="expLangStatus">لغة التفسير والشرح:</span>
+                <button type="button" class="inline-pill-toggle" id="directToggleExp">AR</button>
+              </div>
+              <div class="status-row">
+                <span data-i18n="uiLangStatus">لغة واجهة الموقع:</span>
+                <button type="button" class="inline-pill-toggle" id="directToggleUI">AR</button>
+              </div>
+            </div>
+
+            <div class="popover-footer">
+              <button type="button" class="preset-reset-btn" id="resetDefaultLangBtn" data-i18n="resetLang">
+                استعادة الافتراضي (أسئلة EN + تفسير AR)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Telemetry Banner -->
+    <section class="hero-card glass-panel">
+      <div class="hero-top">
+        <div class="hero-info">
+          <div class="mission-chip">
+            <span class="pulse-dot"></span>
+            <span data-i18n="courseSubtitle">Machine Learning &amp; Pattern Recognition · Delta University · DULMS Previews</span>
+          </div>
+          <h2 class="hero-heading" data-i18n="heroHeading">بنك أسئلة كويزات AI216 المتكامل</h2>
+          <p class="hero-desc" data-i18n="heroDesc">
+            413 سؤال فريد مجمّعين من 8 كويزات مفتوحة على دالمز، مقسّمين حسب تركيز الامتحان النظري (د. دينا سيف — 23/12) مع تفسير كامل لكل إجابة وأوضاع تدريب تفاعلية.
+          </p>
+        </div>
+
+        <div class="hero-stats-grid">
+          <div class="stat-box glow-cyan">
+            <span class="stat-num">413</span>
+            <span class="stat-lbl" data-i18n="statUnique">سؤال فريد</span>
+          </div>
+          <div class="stat-box glow-purple">
+            <span class="stat-num">254</span>
+            <span class="stat-lbl" data-i18n="statPart1">تركيز الامتحان</span>
+          </div>
+          <div class="stat-box glow-amber">
+            <span class="stat-num">159</span>
+            <span class="stat-lbl" data-i18n="statPart2">باقي الأسئلة</span>
+          </div>
+          <div class="stat-box glow-emerald">
+            <span class="stat-num" id="masteredCount">0</span>
+            <span class="stat-lbl" data-i18n="statSolved">اتحل صح</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible Course Notes & Legend -->
+      <details class="mission-notes">
+        <summary>
+          <span data-i18n="notesSummary">📡 تفاصيل الترتيب، الكويزات المقفولة، ودلالات العلامات (اضغط للعرض)</span>
+        </summary>
+        <div class="notes-body">
+          <div class="note-item">
+            <strong data-i18n="noteWhyOrderTitle">ليه الترتيب كده:</strong>
+            <span data-i18n="noteWhyOrderBody">د. دينا سيف نزلت إعلان على دالمز يوم 23/12 إن التركيز في النظري على ML03 و ML04 و ML05 و ML08، غير أكواد المحاضرات. فالجزء الأول فيه المحاضرات دي بس (254 سؤال)، والجزء التاني فيه الباقي (مشروع ML، مقدمة ML، وشجرات القرار — 159 سؤال).</span>
+          </div>
+          <div class="note-item">
+            <strong data-i18n="noteMissingTitle">كويزات ملهاش Preview (4 من 12):</strong>
+            <span data-i18n="noteMissingBody">Quiz_2 (22 أكتوبر) و Quiz_36 (19 ديسمبر) ماحدش عمله فمفيش محاولة أصلاً؛ Quiz_10 (27 أكتوبر) و Quiz_31 (15 ديسمبر) اتعملوا بس إظهار الإجابات مقفول فزرار Preview مقفول. إجمالي أسئلة الـ previews قبل شيل المتكرر 443 سؤال (30 سؤال مكررين بين Quiz_1 و Quiz_16).</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-tag"><span class="tag-badge">ML03</span> نوع المحاضرة</span>
+            <span class="legend-tag">✅ الإجابة الصحيحة</span>
+            <span class="legend-tag">🔁 سؤال متكرر (Quiz_1 &amp; Quiz_16)</span>
+            <span class="legend-tag">⚠️ ملاحظة: الإجابة المعلّمة على دالمز فيها خطأ أو التباس (6 أسئلة)</span>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- Mode Switcher & Control Deck -->
+    <section class="control-deck glass-panel">
+      <!-- Mode Tabs -->
+      <div class="mode-tabs" role="tablist">
+        <button type="button" class="mode-tab active" data-mode="quiz" role="tab" aria-selected="true">
+          <span>🚀</span>
+          <span data-i18n="modeQuiz">وضع الاختبار التفاعلي</span>
+        </button>
+        <button type="button" class="mode-tab" data-mode="study" role="tab" aria-selected="false">
+          <span>📖</span>
+          <span data-i18n="modeStudy">وضع المراجعة (الحل ظاهر)</span>
+        </button>
+        <button type="button" class="mode-tab" data-mode="flashcard" role="tab" aria-selected="false">
+          <span>🛸</span>
+          <span data-i18n="modeFlash">وضع التركيز (سؤال بسؤال)</span>
+        </button>
+      </div>
+
+      <!-- Part Tabs -->
+      <div class="part-filter-row">
+        <button type="button" class="part-pill active" data-part="all">
+          <span data-i18n="partAll">كل الأسئلة</span>
+          <span class="count-chip" id="countAll">413</span>
+        </button>
+        <button type="button" class="part-pill" data-part="part1">
+          <span>🎯</span>
+          <span data-i18n="part1">الجزء الأول — تركيز الامتحان</span>
+          <span class="count-chip" id="countPart1">254</span>
+        </button>
+        <button type="button" class="part-pill" data-part="part2">
+          <span>📚</span>
+          <span data-i18n="part2">الجزء التاني — الباقي</span>
+          <span class="count-chip" id="countPart2">159</span>
+        </button>
+      </div>
+
+      <!-- Search & Dropdown Filters -->
+      <div class="filters-grid">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+          </svg>
+          <input type="search" id="searchInput" placeholder="ابحث في الأسئلة أو الخيارات أو الشرح (عربي / إنجليزي)..." />
+        </div>
+
+        <select id="quizFilter" class="space-select" aria-label="تصفية حسب الكويز">
+          <option value="all">كل الكويزات (8)</option>
+        </select>
+
+        <select id="tagFilter" class="space-select" aria-label="تصفية حسب المحاضرة">
+          <option value="all">كل المحاضرات</option>
+        </select>
+
+        <select id="specialFilter" class="space-select" aria-label="تصفية خاصة">
+          <option value="all">كل الحالات</option>
+          <option value="unanswered">لسه ماتحلّتش</option>
+          <option value="wrong">إجاباتي الغلط ❌</option>
+          <option value="bookmarked">المحفوظة ⭐</option>
+          <option value="warning">فيها ملاحظة دالمز ⚠️ (6)</option>
+          <option value="repeated">أسئلة متكررة 🔁 (30)</option>
+        </select>
+      </div>
+
+      <!-- Secondary Actions Bar -->
+      <div class="deck-actions-bar">
+        <div class="deck-left">
+          <span class="result-counter" id="filteredCountLabel">عرض 413 سؤال</span>
+          <label class="toggle-switch-inline" title="تبديل عشوائية ترتيب الأسئلة">
+            <input type="checkbox" id="shuffleToggle" />
+            <span class="slider"></span>
+            <span data-i18n="shuffleLabel">ترتيب عشوائي</span>
+          </label>
+          <label class="toggle-switch-inline" title="اختبار سريع من 25 سؤال عشوائي">
+            <input type="checkbox" id="examSprintToggle" />
+            <span class="slider"></span>
+            <span data-i18n="sprintLabel">تحدي 25 سؤال</span>
+          </label>
+        </div>
+
+        <div class="deck-right">
+          <button type="button" class="resume-btn hidden" id="resumeLastBtn" title="الانتقال لآخر سؤال وقفت عنده">
+            <span>▶</span>
+            <span data-i18n="resumeLast">كمّل من آخر سؤال</span>
+          </button>
+          <select id="perPageSelect" class="space-select compact" aria-label="عدد الأسئلة في الصفحة">
+            <option value="25">25 / صفحة</option>
+            <option value="50" selected>50 / صفحة</option>
+            <option value="100">100 / صفحة</option>
+            <option value="all">عرض الكل</option>
+          </select>
+          <button type="button" class="ghost-btn danger" id="resetProgressBtn" title="مسح الإجابات والمحفوظات">
+            <span>↺</span>
+            <span data-i18n="resetProgress">تصفير التقدم</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Flashcard / Single Question Focus View -->
+    <section id="flashcardStage" class="flashcard-stage hidden" aria-live="polite"></section>
+
+    <!-- Main Questions List View -->
+    <section id="questionsContainer" class="questions-list"></section>
+
+    <!-- Pagination Bar -->
+    <nav id="paginationBar" class="pagination-bar glass-panel"></nav>
+  </main>
+
+  <button type="button" id="scrollTopBtn" class="scroll-top-btn" title="العودة للأعلى" aria-label="العودة للأعلى">↑</button>
+
+  <!-- Sync & QR Code Modal -->
+  <div class="modal-backdrop hidden" id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h3 id="syncModalTitle" data-i18n="syncModalTitle">نقل التقدم للموبايل / رابط الاستكمال</h3>
+        <button type="button" class="popover-close" id="syncModalClose" aria-label="إغلاق">✕</button>
+      </div>
+
+      <p class="modal-sub" data-i18n="syncModalSub">
+        كل مستخدم بياخد رابط فريد مضغوط فيه كل إجاباته، محفوظاته، وآخر سؤال وقف عنده. امسح الـ QR Code أو انسخ الرابط وافتحه من الموبايل لتكمل من نفس النقطة.
+      </p>
+
+      <div class="sync-stats-pill" id="syncSummaryBadge">0 / 413</div>
+
+      <div class="qr-stage">
+        <div class="qr-pad" id="qrContainer"></div>
+      </div>
+
+      <!-- Copy Link button directly under QR code -->
+      <div class="sync-link-actions">
+        <button type="button" class="copy-link-primary" id="copySyncLinkBtn">
+          <span>🔗</span>
+          <span data-i18n="copySyncLink">نسخ رابط الاستكمال</span>
+        </button>
+        <div class="sync-url-row">
+          <input type="text" id="syncLinkInput" class="sync-url-input" readonly dir="ltr" aria-label="رابط الاستكمال" />
+        </div>
+        <p class="file-warn-note hidden" id="fileOriginWarn" data-i18n="fileOriginWarn">
+          ⚠️ أنت فاتح الصفحة محلياً (file://). لما ترفع الموقع أونلاين الرابط هيفتح على الموبايل مباشرة، أو تقدر تنسخ الكود وتلصقه في خانة الاستيراد تحت.
+        </p>
+      </div>
+
+      <details class="import-box">
+        <summary data-i18n="importBoxTitle">📥 معاك رابط أو كود من جهاز تاني؟ الصقه هنا</summary>
+        <div class="import-row">
+          <input type="text" id="importSyncInput" class="sync-url-input" dir="ltr" placeholder="https://.../#s=... or code" />
+          <button type="button" class="nav-btn" id="importSyncBtn" data-i18n="importApplyBtn">تطبيق</button>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- Conflict Resolution Modal (Merge vs Replace) -->
+  <div class="modal-backdrop hidden" id="conflictModal" role="dialog" aria-modal="true" aria-labelledby="conflictTitle">
+    <div class="modal-card glass-panel conflict-card">
+      <div class="modal-header">
+        <h3 id="conflictTitle" data-i18n="conflictTitle">تم اكتشاف تقدم محفوظ على الجهاز ده</h3>
+      </div>
+      <p class="modal-sub" data-i18n="conflictDesc">
+        الرابط اللي فتحته فيه تقدم، والجهاز الحالي عليه حل محفوظ قبل كده. تحب تعمل إيه؟
+      </p>
+      <div class="conflict-compare">
+        <div class="compare-box">
+          <span class="compare-lbl" data-i18n="localProgressLbl">تقدم الجهاز الحالي</span>
+          <strong id="localCompareVal">0</strong>
+        </div>
+        <div class="compare-box accent">
+          <span class="compare-lbl" data-i18n="incomingProgressLbl">تقدم الرابط الجديد</span>
+          <strong id="incomingCompareVal">0</strong>
+        </div>
+      </div>
+      <div class="conflict-actions">
+        <button type="button" class="copy-link-primary" id="conflictMergeBtn">
+          <span>✨</span>
+          <span data-i18n="mergeBtn">دمج التقدمين معاً (مُوصى به)</span>
+        </button>
+        <button type="button" class="nav-btn" id="conflictReplaceBtn" data-i18n="replaceBtn">
+          استبدال بتقدم الرابط فقط
+        </button>
+        <button type="button" class="ghost-btn" id="conflictCancelBtn" data-i18n="cancelBtn">
+          إلغاء (خلي التقدم الحالي)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="qr.js"></script>
+  <script src="sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
