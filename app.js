@@ -82,7 +82,7 @@
       copySyncLink: "نسخ رابط الاستكمال",
       copiedToast: "✓ تم نسخ رابط الاستكمال الخاص بك!",
       fileOriginWarn:
-        "⚠️ أنت فاتح الصفحة محلياً (file://). لما ترفع الموقع أونلاين الرابط هيفتح على الموبايل مباشرة، أو تقدر تنسخ الكود وتلصقه في خانة الاستيراد تحت.",
+        "🌐 أنت فاتح النسخة المحلية، لكن الرابط والـ QR تم ربطهم تلقائياً بموقعك الأونلاين عشان يفتحوا على الموبايل فوراً.",
       importBoxTitle: "📥 معاك رابط أو كود من جهاز تاني؟ الصقه هنا",
       importApplyBtn: "تطبيق",
       conflictTitle: "تم اكتشاف تقدم محفوظ على الجهاز ده",
@@ -174,7 +174,7 @@
       copySyncLink: "Copy Resume Link",
       copiedToast: "✓ Unique resume link copied!",
       fileOriginWarn:
-        "⚠️ Opened locally via file://. Once hosted online, this link opens directly on mobile; locally you can paste the link/code in the Import box below.",
+        "🌐 Opened locally via file:// — the QR and link automatically point to your live GitHub Pages URL so they open directly on mobile.",
       importBoxTitle: "📥 Have a link or code from another device? Paste here",
       importApplyBtn: "Apply",
       conflictTitle: "Existing Progress Found on This Device",
@@ -554,10 +554,15 @@
     });
   }
 
+  const LIVE_PUBLIC_URL = "https://yousef-el-sherif.github.io/ML_QuizsFainal/";
+
   function buildSyncUrl() {
     if (!window.AI216_SYNC) return "";
     const token = window.AI216_SYNC.encodeState(state, QUESTIONS);
-    const base = window.location.href.split("#")[0];
+    const base =
+      window.location.protocol === "file:"
+        ? LIVE_PUBLIC_URL
+        : window.location.href.split("#")[0];
     return `${base}#s=${token}`;
   }
 
