@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
   <title>AI216 Cosmos — بنك أسئلة تعلم الآلة</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="fonts.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -38,6 +40,18 @@
           <span class="sep">|</span>
           <span id="accuracySummaryText">0%</span>
         </div>
+
+        <!-- Offline Status & PWA Controls Button -->
+        <button type="button" class="offline-pill-btn" id="offlineStatusBtn" title="وضع الأوفلاين وتثبيت التطبيق">
+          <span class="offline-dot" id="offlineStatusDot"></span>
+          <span id="offlineStatusText" data-i18n="offlineChecking">أوفلاين</span>
+        </button>
+
+        <!-- Install App Quick Button (shown when browser supports PWA install) -->
+        <button type="button" class="install-app-btn hidden" id="installPromptBtn" title="تثبيت التطبيق على الجهاز">
+          <span>⬇</span>
+          <span data-i18n="installAppShort">تثبيت</span>
+        </button>
 
         <!-- Sync / Resume on Mobile Button -->
         <button type="button" class="sync-open-btn" id="syncOpenBtn" title="نقل التقدم للموبايل أو نسخ رابط الاستكمال">
@@ -358,6 +372,59 @@
           <button type="button" class="nav-btn" id="importSyncBtn" data-i18n="importApplyBtn">تطبيق</button>
         </div>
       </details>
+
+      <div class="sync-offline-shortcut">
+        <button type="button" class="ghost-btn full-width" id="syncDownloadOfflineBtn">
+          <span>💾</span>
+          <span data-i18n="downloadOfflineBtn">تنزيل نسخة أوفلاين (ملف HTML واحد)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offline & PWA Center Modal -->
+  <div class="modal-backdrop hidden" id="offlineModal" role="dialog" aria-modal="true" aria-labelledby="offlineModalTitle">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h3 id="offlineModalTitle" data-i18n="offlineModalTitle">التشغيل بدون إنترنت (Offline &amp; PWA)</h3>
+        <button type="button" class="popover-close" id="offlineModalClose" aria-label="إغلاق">✕</button>
+      </div>
+
+      <p class="modal-sub" data-i18n="offlineModalSub">
+        الخطوط والـ 413 سؤال والأكواد كلهم مخزنين محلياً بدون أي اعتماد على الإنترنت. بعد أول زيارة بيفتح الموقع من نفس الرابط حتى بدون نت.
+      </p>
+
+      <div class="offline-status-grid">
+        <div class="compare-box">
+          <span class="compare-lbl" data-i18n="netStateLbl">حالة الاتصال</span>
+          <strong id="netStateVal">—</strong>
+        </div>
+        <div class="compare-box accent">
+          <span class="compare-lbl" data-i18n="cacheStateLbl">حالة الكاش (SW)</span>
+          <strong id="cacheStateVal">—</strong>
+        </div>
+      </div>
+
+      <div class="conflict-actions">
+        <button type="button" class="copy-link-primary hidden" id="modalInstallAppBtn">
+          <span>📲</span>
+          <span data-i18n="installAppFull">تثبيت التطبيق على الجهاز (PWA)</span>
+        </button>
+
+        <button type="button" class="nav-btn" id="refreshOfflineCacheBtn">
+          <span>🔄</span>
+          <span data-i18n="refreshCacheBtn">تحديث ملفات الأوفلاين من الإنترنت</span>
+        </button>
+
+        <button type="button" class="ghost-btn full-width" id="downloadOfflineHtmlBtn">
+          <span>💾</span>
+          <span data-i18n="downloadOfflineBtn">تنزيل نسخة أوفلاين (ملف HTML واحد)</span>
+        </button>
+      </div>
+
+      <p class="file-warn-note" id="offlineInstallTip" data-i18n="offlineInstallTip">
+        💡 على الآيفون أو أندرويد: لو زر التثبيت ماظهرش، افتح قائمة المتصفح واختر "إضافة إلى الشاشة الرئيسية / Add to Home Screen" ليشتغل كتطبيق مستقل أوفلاين.
+      </p>
     </div>
   </div>
 

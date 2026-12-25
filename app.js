@@ -113,7 +113,30 @@
       mistakesRightLbl: "الإجابة الصحيحة:",
       mistakesJumpBtn: "عرض السؤال",
       mistakesRemoveBtn: "إزالة من السجل",
-      mistakesRetestToast: "🎯 تم تجهيز أسئلة سجل الأخطاء لإعادة الاختبار!"
+      mistakesRetestToast: "🎯 تم تجهيز أسئلة سجل الأخطاء لإعادة الاختبار!",
+      offlineChecking: "أوفلاين",
+      offlineReadyLabel: "جاهز أوفلاين",
+      offlineActiveLabel: "وضع بدون نت",
+      offlineLocalFileLabel: "ملف محلي",
+      installAppShort: "تثبيت",
+      installAppFull: "تثبيت التطبيق على الجهاز (PWA)",
+      offlineModalTitle: "التشغيل بدون إنترنت (Offline & PWA)",
+      offlineModalSub:
+        "الخطوط والـ 413 سؤال والأكواد كلهم مخزنين محلياً بدون أي اعتماد على الإنترنت. بعد أول زيارة بيفتح الموقع من نفس الرابط حتى بدون نت.",
+      netStateLbl: "حالة الاتصال",
+      cacheStateLbl: "حالة الكاش (SW)",
+      refreshCacheBtn: "تحديث ملفات الأوفلاين من الإنترنت",
+      downloadOfflineBtn: "تنزيل نسخة أوفلاين (ملف HTML واحد)",
+      offlineInstallTip:
+        "💡 على الآيفون أو أندرويد: لو زر التثبيت ماظهرش، افتح قائمة المتصفح واختر \"إضافة إلى الشاشة الرئيسية / Add to Home Screen\" ليشتغل كتطبيق مستقل أوفلاين.",
+      netOnlineVal: "🟢 متصل بالإنترنت",
+      netOfflineVal: "🟠 بدون إنترنت (Offline)",
+      cacheReadyVal: "✅ مخزّن بالكامل",
+      cacheLocalVal: "💾 يعمل من الملف المحلي",
+      cachePendingVal: "⏳ جاري التجهيز...",
+      cacheUpdatedToast: "✅ تم تحديث ملفات الأوفلاين بنجاح!",
+      offlineExportReadyToast: "💾 تم تجهيز وتنزيل نسخة الأوفلاين (ملف واحد)!",
+      offlineExportWorking: "⏳ جاري تجميع ملف الأوفلاين..."
     },
     en: {
       appTitle: "AI216 Cosmos Observatory",
@@ -223,7 +246,30 @@
       mistakesRightLbl: "Correct Answer:",
       mistakesJumpBtn: "Open Question",
       mistakesRemoveBtn: "Remove from Log",
-      mistakesRetestToast: "🎯 Mistakes Log questions ready to re-test!"
+      mistakesRetestToast: "🎯 Mistakes Log questions ready to re-test!",
+      offlineChecking: "Offline",
+      offlineReadyLabel: "Offline Ready",
+      offlineActiveLabel: "Offline Mode",
+      offlineLocalFileLabel: "Local File",
+      installAppShort: "Install",
+      installAppFull: "Install App on Device (PWA)",
+      offlineModalTitle: "Offline Mode & PWA Center",
+      offlineModalSub:
+        "All fonts, all 413 questions, and app scripts are stored locally with zero external dependencies. After one visit, the site opens from the same link without internet.",
+      netStateLbl: "Connection",
+      cacheStateLbl: "Offline Cache (SW)",
+      refreshCacheBtn: "Refresh Offline Cache From Web",
+      downloadOfflineBtn: "Download Standalone Offline HTML",
+      offlineInstallTip:
+        "💡 On iPhone or Android: if the Install button isn't shown, open browser menu and choose \"Add to Home Screen\" to use it as a standalone offline app.",
+      netOnlineVal: "🟢 Online",
+      netOfflineVal: "🟠 Offline",
+      cacheReadyVal: "✅ Fully Cached",
+      cacheLocalVal: "💾 Running From Local File",
+      cachePendingVal: "⏳ Caching...",
+      cacheUpdatedToast: "✅ Offline cache refreshed!",
+      offlineExportReadyToast: "💾 Standalone offline HTML downloaded!",
+      offlineExportWorking: "⏳ Building offline single-file..."
     }
   };
 
@@ -379,7 +425,19 @@
     conflictMergeBtn: document.getElementById("conflictMergeBtn"),
     conflictReplaceBtn: document.getElementById("conflictReplaceBtn"),
     conflictCancelBtn: document.getElementById("conflictCancelBtn"),
-    toastBanner: document.getElementById("toastBanner")
+    toastBanner: document.getElementById("toastBanner"),
+
+    offlineStatusBtn: document.getElementById("offlineStatusBtn"),
+    offlineStatusText: document.getElementById("offlineStatusText"),
+    installPromptBtn: document.getElementById("installPromptBtn"),
+    offlineModal: document.getElementById("offlineModal"),
+    offlineModalClose: document.getElementById("offlineModalClose"),
+    netStateVal: document.getElementById("netStateVal"),
+    cacheStateVal: document.getElementById("cacheStateVal"),
+    modalInstallAppBtn: document.getElementById("modalInstallAppBtn"),
+    refreshOfflineCacheBtn: document.getElementById("refreshOfflineCacheBtn"),
+    downloadOfflineHtmlBtn: document.getElementById("downloadOfflineHtmlBtn"),
+    syncDownloadOfflineBtn: document.getElementById("syncDownloadOfflineBtn")
   };
 
   // Populate Quiz & Tag dropdowns once
@@ -447,6 +505,7 @@
     });
 
     updateLanguagePopoverUI();
+    if (typeof updateOfflineUI === "function") updateOfflineUI();
   }
 
   function updateLanguagePopoverUI() {
@@ -1655,6 +1714,18 @@
 
     window.addEventListener("hashchange", checkUrlHashOnLoad);
 
+    // Offline modal & PWA events
+    el.offlineStatusBtn.addEventListener("click", openOfflineModal);
+    el.offlineModalClose.addEventListener("click", closeOfflineModal);
+    el.offlineModal.addEventListener("click", (e) => {
+      if (e.target === el.offlineModal) closeOfflineModal();
+    });
+    el.installPromptBtn.addEventListener("click", triggerInstallPrompt);
+    el.modalInstallAppBtn.addEventListener("click", triggerInstallPrompt);
+    el.refreshOfflineCacheBtn.addEventListener("click", refreshOfflineCache);
+    el.downloadOfflineHtmlBtn.addEventListener("click", downloadStandaloneOfflineHtml);
+    el.syncDownloadOfflineBtn.addEventListener("click", downloadStandaloneOfflineHtml);
+
     // Scroll to top button
     window.addEventListener("scroll", () => {
       el.scrollTopBtn.classList.toggle("visible", window.scrollY > 400);
@@ -1764,6 +1835,210 @@
     requestAnimationFrame(frame);
   }
 
+  // Offline PWA, Cache & Standalone Single-File Export
+  let deferredInstallPrompt = null;
+  let swRegistration = null;
+  let swReadyCached = false;
+
+  function updateOfflineUI() {
+    const t = I18N[state.uiLang] || I18N.ar;
+    const isFile = window.location.protocol === "file:";
+    const isOnline = navigator.onLine;
+
+    if (el.offlineStatusBtn && el.offlineStatusText) {
+      el.offlineStatusBtn.classList.toggle("is-offline", !isOnline);
+      if (!isOnline) {
+        el.offlineStatusText.textContent = t.offlineActiveLabel;
+      } else if (isFile) {
+        el.offlineStatusText.textContent = t.offlineLocalFileLabel;
+      } else if (swReadyCached) {
+        el.offlineStatusText.textContent = t.offlineReadyLabel;
+      } else {
+        el.offlineStatusText.textContent = t.offlineChecking;
+      }
+    }
+
+    if (el.netStateVal) {
+      el.netStateVal.textContent = isOnline ? t.netOnlineVal : t.netOfflineVal;
+    }
+    if (el.cacheStateVal) {
+      if (isFile) el.cacheStateVal.textContent = t.cacheLocalVal;
+      else if (swReadyCached) el.cacheStateVal.textContent = t.cacheReadyVal;
+      else el.cacheStateVal.textContent = t.cachePendingVal;
+    }
+    if (el.refreshOfflineCacheBtn) {
+      el.refreshOfflineCacheBtn.classList.toggle("hidden", isFile || !isOnline || !("serviceWorker" in navigator));
+    }
+  }
+
+  function openOfflineModal() {
+    updateOfflineUI();
+    if (el.offlineModal) el.offlineModal.classList.remove("hidden");
+  }
+
+  function closeOfflineModal() {
+    if (el.offlineModal) el.offlineModal.classList.add("hidden");
+  }
+
+  async function triggerInstallPrompt() {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    const res = await deferredInstallPrompt.userChoice.catch(() => null);
+    if (res && res.outcome === "accepted") {
+      deferredInstallPrompt = null;
+      el.installPromptBtn.classList.add("hidden");
+      el.modalInstallAppBtn.classList.add("hidden");
+    }
+  }
+
+  async function refreshOfflineCache() {
+    const t = I18N[state.uiLang] || I18N.ar;
+    if (!swRegistration) return;
+    try {
+      await swRegistration.update();
+      const target = swRegistration.active || swRegistration.waiting || swRegistration.installing;
+      if (target) target.postMessage({ type: "REFRESH_CACHE" });
+      showToast(t.cacheUpdatedToast);
+    } catch {
+      // Ignore offline update check failures
+    }
+  }
+
+  function uint8ToBase64(bytes) {
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  async function downloadStandaloneOfflineHtml() {
+    const t = I18N[state.uiLang] || I18N.ar;
+    if (window.location.protocol === "file:") {
+      // Direct download of the pre-bundled standalone file when running from file://
+      const a = document.createElement("a");
+      a.href = "AI216-Cosmos-Offline.html";
+      a.download = "AI216-Cosmos-Offline.html";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast(t.offlineExportReadyToast);
+      return;
+    }
+
+    showToast(t.offlineExportWorking);
+    try {
+      const [htmlRaw, fontsRaw, stylesRaw, dataRaw, qrRaw, syncRaw, appRaw] = await Promise.all([
+        fetch("./index.html").then((r) => r.text()),
+        fetch("./fonts.css").then((r) => r.text()),
+        fetch("./styles.css").then((r) => r.text()),
+        fetch("./data.js").then((r) => r.text()),
+        fetch("./qr.js").then((r) => r.text()),
+        fetch("./sync.js").then((r) => r.text()),
+        fetch("./app.js").then((r) => r.text())
+      ]);
+
+      // Inline woff2 font files as base64 data URIs
+      const fontUrls = Array.from(new Set([...fontsRaw.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)].map((m) => m[1])));
+      let inlinedFontsCss = fontsRaw;
+      await Promise.all(
+        fontUrls.map(async (relPath) => {
+          const buf = await fetch("./" + relPath).then((r) => r.arrayBuffer());
+          const b64 = uint8ToBase64(new Uint8Array(buf));
+          inlinedFontsCss = inlinedFontsCss.split(relPath).join(`data:font/woff2;base64,${b64}`);
+        })
+      );
+
+      // Strip external manifest/SW tags not needed in standalone single-file mode and inline styles & scripts
+      let standalone = htmlRaw
+        .replace(/<link rel="manifest"[^>]*>\s*/i, "")
+        .replace(/<link rel="stylesheet" href="fonts\.css"\s*\/?>/i, `<style>\n${inlinedFontsCss}\n</style>`)
+        .replace(/<link rel="stylesheet" href="styles\.css"\s*\/?>/i, `<style>\n${stylesRaw}\n</style>`);
+
+      const escScript = (code) => code.replace(/<\/script/gi, "<\\/script");
+      standalone = standalone
+        .replace(/<script src="data\.js"><\/script>/i, `<script>\n${escScript(dataRaw)}\n</script>`)
+        .replace(/<script src="qr\.js"><\/script>/i, `<script>\n${escScript(qrRaw)}\n</script>`)
+        .replace(/<script src="sync\.js"><\/script>/i, `<script>\n${escScript(syncRaw)}\n</script>`)
+        .replace(/<script src="app\.js"><\/script>/i, `<script>\n${escScript(appRaw)}\n</script>`);
+
+      const blob = new Blob([standalone], { type: "text/html;charset=utf-8" });
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = "AI216-Cosmos-Offline.html";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+      showToast(t.offlineExportReadyToast);
+    } catch {
+      const a = document.createElement("a");
+      a.href = "AI216-Cosmos-Offline.html";
+      a.download = "AI216-Cosmos-Offline.html";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+  }
+
+  function initOfflinePWA() {
+    window.addEventListener("online", updateOfflineUI);
+    window.addEventListener("offline", updateOfflineUI);
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (el.installPromptBtn) el.installPromptBtn.classList.remove("hidden");
+      if (el.modalInstallAppBtn) el.modalInstallAppBtn.classList.remove("hidden");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      if (el.installPromptBtn) el.installPromptBtn.classList.add("hidden");
+      if (el.modalInstallAppBtn) el.modalInstallAppBtn.classList.add("hidden");
+    });
+
+    if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
+      navigator.serviceWorker
+        .register("./sw.js")
+        .then((reg) => {
+          swRegistration = reg;
+          if (reg.active) {
+            swReadyCached = true;
+            updateOfflineUI();
+          }
+          reg.addEventListener("updatefound", () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener("statechange", () => {
+              if (newWorker.state === "activated") {
+                swReadyCached = true;
+                updateOfflineUI();
+              }
+            });
+          });
+        })
+        .catch(() => {});
+
+      navigator.serviceWorker.ready
+        .then(() => {
+          swReadyCached = true;
+          updateOfflineUI();
+        })
+        .catch(() => {});
+
+      navigator.serviceWorker.addEventListener("message", (event) => {
+        if (event.data && event.data.type === "CACHE_REFRESHED") {
+          swReadyCached = true;
+          updateOfflineUI();
+        }
+      });
+    }
+    updateOfflineUI();
+  }
+
   // Boot
   initStarfield();
   initDropdowns();
@@ -1771,4 +2046,5 @@
   applyUILanguage();
   render();
   checkUrlHashOnLoad();
+  initOfflinePWA();
 })();
