@@ -649,7 +649,7 @@ body {
 
 .mode-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 0.6rem;
 }
 
@@ -1264,6 +1264,9 @@ body {
   .hero-top {
     grid-template-columns: 1fr;
   }
+  .mode-tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
   .filters-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -1543,4 +1546,133 @@ body {
   font-weight: 600;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
   z-index: 400;
+}
+
+/* Mistakes Log Stage */
+.mode-tab.mistakes-tab.active {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.24), rgba(168, 85, 247, 0.2));
+  border-color: var(--crimson);
+}
+
+.danger-chip {
+  background: rgba(244, 63, 94, 0.24);
+  color: #fecdd3;
+}
+
+.mistakes-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.mistakes-header-panel {
+  padding: 1.15rem 1.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-color: rgba(244, 63, 94, 0.35);
+}
+
+.mistakes-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.m-stat-pill {
+  padding: 0.35rem 0.78rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.m-stat-pill.wrong {
+  border-color: rgba(244, 63, 94, 0.4);
+  background: var(--crimson-bg);
+  color: #fda4af;
+}
+
+.m-stat-pill.fixed {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: var(--emerald-bg);
+  color: #6ee7b7;
+}
+
+.mistakes-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.mistake-card {
+  border-color: rgba(244, 63, 94, 0.28);
+}
+
+.mistake-card.is-fixed {
+  border-color: rgba(16, 185, 129, 0.32);
+}
+
+.mistake-count-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  background: var(--crimson-bg);
+  border: 1px solid rgba(244, 63, 94, 0.38);
+  color: #fda4af;
+}
+
+.mistake-status-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+}
+
+.mistake-status-badge.still-wrong {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+}
+
+.mistake-status-badge.fixed {
+  background: var(--emerald-bg);
+  color: #6ee7b7;
+}
+
+.mistake-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.85rem;
+}
+
+.mistake-ans-box {
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.mistake-ans-box.picked {
+  background: var(--crimson-bg);
+  border: 1px solid rgba(244, 63, 94, 0.38);
+  color: #ffe4e6;
+}
+
+.mistake-ans-box.right {
+  background: var(--emerald-bg);
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  color: #d1fae5;
+}
+
+.mistake-ans-box strong {
+  font-size: 0.77rem;
+  opacity: 0.9;
 }

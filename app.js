@@ -25,6 +25,7 @@
       modeQuiz: "وضع الاختبار التفاعلي",
       modeStudy: "وضع المراجعة (الحل ظاهر)",
       modeFlash: "وضع التركيز (سؤال بسؤال)",
+      modeMistakes: "سجل الأخطاء",
       partAll: "كل الأسئلة",
       part1: "الجزء الأول — تركيز الامتحان",
       part2: "الجزء التاني — الباقي",
@@ -34,6 +35,7 @@
       specialAll: "كل الحالات",
       specialUnanswered: "لسه ماتحلّتش",
       specialWrong: "إجاباتي الغلط ❌",
+      specialMistakeLog: "سجل الأخطاء 📕",
       specialBookmarked: "المحفوظة ⭐",
       specialWarning: "فيها ملاحظة دالمز ⚠️ (6)",
       specialRepeated: "أسئلة متكررة 🔁 (30)",
@@ -95,7 +97,23 @@
       syncRestoredToast: "🚀 تم استعادة تقدمك ونقلك لآخر سؤال!",
       syncMergedToast: "✨ تم دمج التقدمين معاً بنجاح!",
       invalidSyncToast: "⚠️ الرابط أو الكود غير صالح",
-      solvedSuffix: "محلول"
+      solvedSuffix: "محلول",
+      mistakesEmptyTitle: "سجل الأخطاء فاضي 🎉",
+      mistakesEmptyDesc: "مفيش أسئلة غلط مسجلة حالياً (أو مفيش نتائج مطابقة للفلاتر). أي سؤال تغلط فيه هيتسجل هنا تلقائياً للمراجعة.",
+      mistakesTotalLbl: "إجمالي سجل الأخطاء:",
+      mistakesStillWrongLbl: "لسه غلط:",
+      mistakesFixedLbl: "اتصلّح بعد المراجعة:",
+      mistakesRetestBtn: "🎯 إعادة اختبار أسئلة السجل",
+      mistakesClearFixedBtn: "🧹 مسح اللي اتصلّح من السجل",
+      mistakesWrongCount: (n) => `غلطت فيه ${n} مرة`,
+      mistakesStatusWrong: "❌ لسه غلط",
+      mistakesStatusFixed: "✅ اتصلّح لاحقاً",
+      mistakesPickedLbl: "إجابتك الغلط:",
+      mistakesPickedHistorical: "اخترت إجابة خاطئة سابقاً",
+      mistakesRightLbl: "الإجابة الصحيحة:",
+      mistakesJumpBtn: "عرض السؤال",
+      mistakesRemoveBtn: "إزالة من السجل",
+      mistakesRetestToast: "🎯 تم تجهيز أسئلة سجل الأخطاء لإعادة الاختبار!"
     },
     en: {
       appTitle: "AI216 Cosmos Observatory",
@@ -117,6 +135,7 @@
       modeQuiz: "Interactive Quiz",
       modeStudy: "Review Mode (Answers Shown)",
       modeFlash: "Focus Orbit (One by One)",
+      modeMistakes: "Mistakes Log",
       partAll: "All Questions",
       part1: "Part 1 — Exam Focus",
       part2: "Part 2 — Remaining",
@@ -126,6 +145,7 @@
       specialAll: "All Statuses",
       specialUnanswered: "Unanswered",
       specialWrong: "My Mistakes ❌",
+      specialMistakeLog: "Mistakes Log 📕",
       specialBookmarked: "Bookmarked ⭐",
       specialWarning: "DULMS Ambiguity ⚠️ (6)",
       specialRepeated: "Repeated 🔁 (30)",
@@ -187,7 +207,23 @@
       syncRestoredToast: "🚀 Progress restored! Resuming from your last question.",
       syncMergedToast: "✨ Progress merged successfully!",
       invalidSyncToast: "⚠️ Invalid sync link or token",
-      solvedSuffix: "solved"
+      solvedSuffix: "solved",
+      mistakesEmptyTitle: "Your Mistakes Log is empty 🎉",
+      mistakesEmptyDesc: "No recorded mistakes yet (or none match your active filters). Any question you miss will appear here automatically for review.",
+      mistakesTotalLbl: "Total Logged:",
+      mistakesStillWrongLbl: "Still Wrong:",
+      mistakesFixedLbl: "Resolved Later:",
+      mistakesRetestBtn: "🎯 Re-test Logged Mistakes",
+      mistakesClearFixedBtn: "🧹 Clear Resolved",
+      mistakesWrongCount: (n) => `Missed ${n}x`,
+      mistakesStatusWrong: "❌ Still Wrong",
+      mistakesStatusFixed: "✅ Fixed Later",
+      mistakesPickedLbl: "Your Wrong Pick:",
+      mistakesPickedHistorical: "Previously missed",
+      mistakesRightLbl: "Correct Answer:",
+      mistakesJumpBtn: "Open Question",
+      mistakesRemoveBtn: "Remove from Log",
+      mistakesRetestToast: "🎯 Mistakes Log questions ready to re-test!"
     }
   };
 
@@ -211,8 +247,41 @@
     answers: {},
     revealed: {},
     bookmarks: [],
+    mistakeLog: {},
     shuffledOrder: []
   };
+
+  function backfillMistakeLog(targetState) {
+    if (!targetState.mistakeLog || typeof targetState.mistakeLog !== "object") {
+      targetState.mistakeLog = {};
+    }
+    const qMap = new Map(QUESTIONS.map((q) => [q.id, q]));
+    let changed = false;
+    Object.entries(targetState.answers || {}).forEach(([qid, ansIdx]) => {
+      const q = qMap.get(qid);
+      if (!q) return;
+      if (!q.correctIndices.includes(ansIdx) && !targetState.mistakeLog[qid]) {
+        targetState.mistakeLog[qid] = { count: 1, picked: [ansIdx], lastAt: 0 };
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  function recordMistake(q, idx) {
+    if (!q || q.correctIndices.includes(idx)) return;
+    if (!state.mistakeLog || typeof state.mistakeLog !== "object") {
+      state.mistakeLog = {};
+    }
+    const prev = state.mistakeLog[q.id] || { count: 0, picked: [], lastAt: 0 };
+    const picked = Array.isArray(prev.picked) ? [...prev.picked] : [];
+    if (!picked.includes(idx)) picked.push(idx);
+    state.mistakeLog[q.id] = {
+      count: (prev.count || 0) + 1,
+      picked,
+      lastAt: Date.now()
+    };
+  }
 
   function loadState() {
     try {
@@ -226,6 +295,7 @@
   }
 
   let state = loadState();
+  const backfilledOnBoot = backfillMistakeLog(state);
 
   function saveState() {
     try {
@@ -248,6 +318,7 @@
   if (!Array.isArray(state.shuffledOrder) || state.shuffledOrder.length !== QUESTIONS.length) {
     buildShuffledOrder();
   }
+  if (backfilledOnBoot) saveState();
 
   // DOM References
   const el = {
@@ -283,6 +354,8 @@
     resetProgressBtn: document.getElementById("resetProgressBtn"),
     filteredCountLabel: document.getElementById("filteredCountLabel"),
 
+    mistakesStage: document.getElementById("mistakesStage"),
+    mistakesLogCountChip: document.getElementById("mistakesLogCountChip"),
     flashcardStage: document.getElementById("flashcardStage"),
     questionsContainer: document.getElementById("questionsContainer"),
     paginationBar: document.getElementById("paginationBar"),
@@ -359,6 +432,7 @@
       all: t.specialAll,
       unanswered: t.specialUnanswered,
       wrong: t.specialWrong,
+      mistake_log: t.specialMistakeLog,
       bookmarked: t.specialBookmarked,
       warning: t.specialWarning,
       repeated: t.specialRepeated
@@ -454,6 +528,7 @@
 
       if (state.special === "unanswered" && isAnswered) return false;
       if (state.special === "wrong" && !isWrong) return false;
+      if (state.special === "mistake_log" && !(state.mistakeLog && state.mistakeLog[q.id])) return false;
       if (state.special === "bookmarked" && !bookmarkSet.has(q.id)) return false;
       if (state.special === "warning" && !q.warning) return false;
       if (state.special === "repeated" && !q.repeat) return false;
@@ -502,6 +577,9 @@
     el.masteredCount.textContent = String(correct);
     if (el.resumeLastBtn) {
       el.resumeLastBtn.classList.toggle("hidden", !state.lastQid);
+    }
+    if (el.mistakesLogCountChip) {
+      el.mistakesLogCountChip.textContent = String(Object.keys(state.mistakeLog || {}).length);
     }
   }
 
@@ -607,11 +685,27 @@
       state.answers = { ...state.answers, ...decoded.answers };
       state.revealed = { ...state.revealed, ...decoded.revealed };
       state.bookmarks = Array.from(new Set([...(state.bookmarks || []), ...(decoded.bookmarks || [])]));
+      const mergedMistakes = { ...(state.mistakeLog || {}) };
+      Object.entries(decoded.mistakeLog || {}).forEach(([qid, entry]) => {
+        if (!mergedMistakes[qid]) {
+          mergedMistakes[qid] = entry;
+        } else {
+          const prev = mergedMistakes[qid];
+          mergedMistakes[qid] = {
+            count: Math.max(prev.count || 1, entry.count || 1),
+            picked: Array.from(new Set([...(prev.picked || []), ...(entry.picked || [])])),
+            lastAt: Math.max(prev.lastAt || 0, entry.lastAt || 0)
+          };
+        }
+      });
+      state.mistakeLog = mergedMistakes;
     } else {
       state.answers = decoded.answers;
       state.revealed = decoded.revealed;
       state.bookmarks = decoded.bookmarks;
+      state.mistakeLog = decoded.mistakeLog || {};
     }
+    backfillMistakeLog(state);
 
     state.qLang = decoded.qLang;
     state.expLang = decoded.expLang;
@@ -834,6 +928,7 @@
       btn.addEventListener("click", () => {
         state.answers[q.id] = idx;
         state.lastQid = q.id;
+        recordMistake(q, idx);
         saveState();
         render();
       });
@@ -957,6 +1052,282 @@
     addBtn("›", Math.min(totalPages, state.page + 1), state.page === totalPages);
   }
 
+  function renderMistakesLog(filteredList) {
+    const t = I18N[state.uiLang] || I18N.ar;
+    el.questionsContainer.classList.add("hidden");
+    el.flashcardStage.classList.add("hidden");
+    el.paginationBar.classList.add("hidden");
+    el.mistakesStage.classList.remove("hidden");
+    el.mistakesStage.innerHTML = "";
+
+    const log = state.mistakeLog || {};
+    const allLoggedQuestions = QUESTIONS.filter((q) => Boolean(log[q.id]));
+    const stillWrongTotal = allLoggedQuestions.filter((q) => {
+      const a = state.answers[q.id];
+      return a === undefined || !q.correctIndices.includes(a);
+    }).length;
+    const fixedTotal = allLoggedQuestions.length - stillWrongTotal;
+
+    const headerPanel = document.createElement("div");
+    headerPanel.className = "glass-panel mistakes-header-panel";
+
+    const statsRow = document.createElement("div");
+    statsRow.className = "mistakes-stats-row";
+
+    const totalPill = document.createElement("span");
+    totalPill.className = "m-stat-pill";
+    totalPill.textContent = `${t.mistakesTotalLbl} ${allLoggedQuestions.length}`;
+
+    const wrongPill = document.createElement("span");
+    wrongPill.className = "m-stat-pill wrong";
+    wrongPill.textContent = `${t.mistakesStillWrongLbl} ${stillWrongTotal}`;
+
+    const fixedPill = document.createElement("span");
+    fixedPill.className = "m-stat-pill fixed";
+    fixedPill.textContent = `${t.mistakesFixedLbl} ${fixedTotal}`;
+
+    statsRow.appendChild(totalPill);
+    statsRow.appendChild(wrongPill);
+    statsRow.appendChild(fixedPill);
+
+    const toolbar = document.createElement("div");
+    toolbar.className = "mistakes-toolbar";
+
+    if (allLoggedQuestions.length > 0) {
+      const retestBtn = document.createElement("button");
+      retestBtn.type = "button";
+      retestBtn.className = "nav-btn";
+      retestBtn.textContent = t.mistakesRetestBtn;
+      retestBtn.addEventListener("click", () => {
+        allLoggedQuestions.forEach((q) => {
+          delete state.answers[q.id];
+          delete state.revealed[q.id];
+        });
+        state.mode = "quiz";
+        state.special = "mistake_log";
+        state.page = 1;
+        saveState();
+        render();
+        showToast(t.mistakesRetestToast);
+      });
+      toolbar.appendChild(retestBtn);
+    }
+
+    if (fixedTotal > 0) {
+      const clearFixedBtn = document.createElement("button");
+      clearFixedBtn.type = "button";
+      clearFixedBtn.className = "ghost-btn";
+      clearFixedBtn.textContent = t.mistakesClearFixedBtn;
+      clearFixedBtn.addEventListener("click", () => {
+        allLoggedQuestions.forEach((q) => {
+          const a = state.answers[q.id];
+          if (a !== undefined && q.correctIndices.includes(a)) {
+            delete state.mistakeLog[q.id];
+          }
+        });
+        saveState();
+        render();
+      });
+      toolbar.appendChild(clearFixedBtn);
+    }
+
+    headerPanel.appendChild(statsRow);
+    headerPanel.appendChild(toolbar);
+    el.mistakesStage.appendChild(headerPanel);
+
+    const query = state.search.trim().toLowerCase();
+    const entries = allLoggedQuestions
+      .filter((q) => {
+        if (state.part !== "all" && q.part !== state.part) return false;
+        if (state.quiz !== "all" && q.quiz !== state.quiz) return false;
+        if (state.tag !== "all" && q.tag !== state.tag) return false;
+        if (query) {
+          const hay = [
+            q.quiz,
+            q.tag,
+            q.q_en,
+            q.q_ar,
+            ...q.options.flatMap((o) => [o.en, o.ar]),
+            q.exp_ar.tests,
+            q.exp_ar.whyCorrect,
+            q.exp_en.tests,
+            q.exp_en.whyCorrect
+          ]
+            .join(" ")
+            .toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => (log[b.id].lastAt || 0) - (log[a.id].lastAt || 0));
+
+    el.filteredCountLabel.textContent = t.showingCount(entries.length);
+
+    if (entries.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "glass-panel empty-state";
+      empty.innerHTML = `<h3>${t.mistakesEmptyTitle}</h3><p>${t.mistakesEmptyDesc}</p>`;
+      el.mistakesStage.appendChild(empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    entries.forEach((q, idx) => {
+      const entry = log[q.id];
+      const curAns = state.answers[q.id];
+      const isFixed = curAns !== undefined && q.correctIndices.includes(curAns);
+
+      const card = document.createElement("article");
+      card.className = `q-card mistake-card${isFixed ? " is-fixed" : ""}`;
+
+      const header = document.createElement("div");
+      header.className = "q-card-header";
+
+      const metaLeft = document.createElement("div");
+      metaLeft.className = "q-meta-left";
+
+      const numBadge = document.createElement("span");
+      numBadge.className = "q-num-badge";
+      numBadge.textContent = `#${idx + 1}`;
+      metaLeft.appendChild(numBadge);
+
+      const quizBadge = document.createElement("span");
+      quizBadge.className = "quiz-badge";
+      quizBadge.textContent = `${q.quiz} · Q${q.num}`;
+      metaLeft.appendChild(quizBadge);
+
+      const tagBadge = document.createElement("span");
+      tagBadge.className = "tag-badge";
+      tagBadge.textContent = q.tag;
+      metaLeft.appendChild(tagBadge);
+
+      const countBadge = document.createElement("span");
+      countBadge.className = "mistake-count-badge";
+      countBadge.textContent = t.mistakesWrongCount(entry.count || 1);
+      metaLeft.appendChild(countBadge);
+
+      const statusBadge = document.createElement("span");
+      statusBadge.className = `mistake-status-badge ${isFixed ? "fixed" : "still-wrong"}`;
+      statusBadge.textContent = isFixed ? t.mistakesStatusFixed : t.mistakesStatusWrong;
+      metaLeft.appendChild(statusBadge);
+
+      const metaRight = document.createElement("div");
+      metaRight.className = "q-meta-right";
+
+      const jumpBtn = document.createElement("button");
+      jumpBtn.type = "button";
+      jumpBtn.className = "ghost-btn";
+      jumpBtn.textContent = `↗ ${t.mistakesJumpBtn}`;
+      jumpBtn.addEventListener("click", () => {
+        state.mode = "quiz";
+        jumpToQuestion(q.id);
+      });
+      metaRight.appendChild(jumpBtn);
+
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "ghost-btn danger";
+      removeBtn.title = t.mistakesRemoveBtn;
+      removeBtn.textContent = "🗑";
+      removeBtn.addEventListener("click", () => {
+        delete state.mistakeLog[q.id];
+        saveState();
+        render();
+      });
+      metaRight.appendChild(removeBtn);
+
+      header.appendChild(metaLeft);
+      header.appendChild(metaRight);
+      card.appendChild(header);
+
+      // Question stem in qLang
+      const stemBlock = document.createElement("div");
+      stemBlock.className = "q-stem-block";
+      stemBlock.dir = state.qLang === "ar" ? "rtl" : "ltr";
+      const stemP = document.createElement("p");
+      stemP.className = "q-stem-text";
+      stemP.textContent = state.qLang === "ar" ? q.q_ar : q.q_en;
+      stemBlock.appendChild(stemP);
+      card.appendChild(stemBlock);
+
+      // Picked wrong answer(s) vs Correct answer
+      const cmp = document.createElement("div");
+      cmp.className = "mistake-compare-grid";
+
+      const pickedBox = document.createElement("div");
+      pickedBox.className = "mistake-ans-box picked";
+      pickedBox.dir = state.qLang === "ar" ? "rtl" : "ltr";
+      const pickedStrong = document.createElement("strong");
+      pickedStrong.textContent = t.mistakesPickedLbl;
+      const pickedText = document.createElement("span");
+      const pickedArr = Array.isArray(entry.picked) ? entry.picked : [];
+      if (pickedArr.length > 0) {
+        pickedText.textContent = pickedArr
+          .map((i) => {
+            const opt = q.options[i];
+            return opt ? `${opt.letter}. ${state.qLang === "ar" ? opt.ar : opt.en}` : "";
+          })
+          .filter(Boolean)
+          .join(" | ");
+      } else {
+        pickedText.textContent = t.mistakesPickedHistorical;
+      }
+      pickedBox.appendChild(pickedStrong);
+      pickedBox.appendChild(pickedText);
+
+      const rightBox = document.createElement("div");
+      rightBox.className = "mistake-ans-box right";
+      rightBox.dir = state.qLang === "ar" ? "rtl" : "ltr";
+      const rightStrong = document.createElement("strong");
+      rightStrong.textContent = t.mistakesRightLbl;
+      const rightText = document.createElement("span");
+      rightText.textContent = q.correctIndices
+        .map((i) => {
+          const opt = q.options[i];
+          return opt ? `${opt.letter}. ${state.qLang === "ar" ? opt.ar : opt.en}` : "";
+        })
+        .filter(Boolean)
+        .join(" | ");
+      rightBox.appendChild(rightStrong);
+      rightBox.appendChild(rightText);
+
+      cmp.appendChild(pickedBox);
+      cmp.appendChild(rightBox);
+      card.appendChild(cmp);
+
+      // Explanation in expLang
+      const exp = state.expLang === "ar" ? q.exp_ar : q.exp_en;
+      const expBox = document.createElement("div");
+      expBox.className = "explanation-box";
+      expBox.dir = state.expLang === "ar" ? "rtl" : "ltr";
+      const labels =
+        state.expLang === "ar"
+          ? { tests: "بيختبر إيه:", correct: "ليه الإجابة صح:", wrong: "ليه الباقي غلط:" }
+          : { tests: "What it tests:", correct: "Why the answer is right:", wrong: "Why the others are wrong:" };
+      [
+        { cls: "tests", lbl: labels.tests, txt: exp.tests },
+        { cls: "why-correct", lbl: labels.correct, txt: exp.whyCorrect },
+        { cls: "why-wrong", lbl: labels.wrong, txt: exp.whyWrong }
+      ].forEach((r) => {
+        if (!r.txt) return;
+        const div = document.createElement("div");
+        div.className = `exp-row ${r.cls}`;
+        const strong = document.createElement("strong");
+        strong.textContent = `${r.lbl} `;
+        const span = document.createElement("span");
+        span.textContent = r.txt;
+        div.appendChild(strong);
+        div.appendChild(span);
+        expBox.appendChild(div);
+      });
+      card.appendChild(expBox);
+
+      frag.appendChild(card);
+    });
+
+    el.mistakesStage.appendChild(frag);
+  }
+
   function render() {
     const t = I18N[state.uiLang] || I18N.ar;
     updateStats();
@@ -979,6 +1350,12 @@
     el.perPageSelect.value = state.perPage;
 
     const filtered = getFilteredQuestions();
+    if (state.mode === "mistakes") {
+      renderMistakesLog(filtered);
+      return;
+    }
+    if (el.mistakesStage) el.mistakesStage.classList.add("hidden");
+
     el.filteredCountLabel.textContent = t.showingCount(filtered.length);
 
     if (filtered.length === 0) {
@@ -1214,6 +1591,7 @@
         state.answers = {};
         state.revealed = {};
         state.bookmarks = [];
+        state.mistakeLog = {};
         state.lastQid = null;
         saveState();
         render();
@@ -1332,6 +1710,7 @@
         if (currentQ && idx < currentQ.options.length && state.answers[currentQ.id] === undefined) {
           state.answers[currentQ.id] = idx;
           state.lastQid = currentQ.id;
+          recordMistake(currentQ, idx);
           saveState();
           render();
         }

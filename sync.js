@@ -1,10 +1,10 @@
-/* Compact binary + Base64URL Sync Codec for AI216 Cosmos */
+/* Compact binary + Base64URL Sync Codec for AI216 Cosmos (v1/v2 backward-compatible + v3/v4 mistakeLog) */
 (() => {
   "use strict";
 
-  const MODES = ["quiz", "study", "flashcard"];
+  const MODES = ["quiz", "study", "flashcard", "mistakes"];
   const PARTS = ["all", "part1", "part2"];
-  const SPECIALS = ["all", "unanswered", "wrong", "bookmarked", "warning", "repeated"];
+  const SPECIALS = ["all", "unanswered", "wrong", "bookmarked", "warning", "repeated", "mistake_log"];
 
   function toBase64Url(bytes) {
     let bin = "";
@@ -47,9 +47,9 @@
     const page = Math.min(65535, Math.max(1, Number(state.page) || 1));
     const flashIdx = Math.min(65535, Math.max(0, Number(state.flashIdx) || 0));
 
-    // Header: 11 bytes (without encoding strategy byte)
+    // Header: 11 bytes
     const header = [
-      0x01, // Codec format placeholder (replaced at byte 0 with 1=sparse, 2=dense)
+      0x03, // replaced at byte 0 with 3=sparse+mistake, 4=dense+mistake
       langBits,
       (modeIdx & 0x03) | ((partIdx & 0x03) << 2) | ((specIdx & 0x0f) << 4),
       quizIdx & 0xff,
@@ -63,11 +63,9 @@
     ];
 
     const bmSet = new Set(state.bookmarks || []);
+    const mistakeObj = state.mistakeLog || {};
 
-    // Strategy 1: Sparse list of touched questions
-    // Each entry: 3 bytes -> [idxHi(8), idxLo(8) wait: idx up to 412 needs 9 bits!]
-    // Pack into 24 bits: [idx(10 bits), ansCode(3 bits: 0=none, 1..4=opt0..3), revealed(1 bit), bookmarked(1 bit), unused(9 bits)] -> actually 2 bytes per entry!!
-    // 10 bits idx (0..1023) + 3 bits ans (0..4) + 1 bit revealed + 1 bit bookmarked = 15 bits! Fits in 2 bytes!
+    // Strategy 0x03: Sparse 2 bytes/item: [idx(10b), ansCode(3b), rev(1b), bm(1b), mistake(1b)]
     const sparseBytes = [];
     for (let i = 0; i < questions.length; i++) {
       const qid = questions[i].id;
@@ -75,14 +73,15 @@
       const ansCode = ans !== undefined && ans >= 0 && ans <= 3 ? ans + 1 : 0;
       const rev = state.revealed && state.revealed[qid] ? 1 : 0;
       const bm = bmSet.has(qid) ? 1 : 0;
-      if (ansCode === 0 && rev === 0 && bm === 0) continue;
+      const mk = mistakeObj[qid] ? 1 : 0;
+      if (ansCode === 0 && rev === 0 && bm === 0 && mk === 0) continue;
 
-      const packed = (i << 6) | (ansCode << 3) | (rev << 2) | (bm << 1);
+      const packed = (i << 6) | (ansCode << 3) | (rev << 2) | (bm << 1) | mk;
       sparseBytes.push((packed >> 8) & 0xff, packed & 0xff);
     }
 
-    // Strategy 2: Dense bitpacked (always fixed size: 413 * 5 bits = 2065 bits = 259 bytes)
-    const totalDenseBits = questions.length * 5;
+    // Strategy 0x04: Dense bitpacked (413 * 6 bits = 2478 bits = 310 bytes)
+    const totalDenseBits = questions.length * 6;
     const denseBytes = new Uint8Array(Math.ceil(totalDenseBits / 8));
     let bitPos = 0;
     const writeBits = (val, count) => {
@@ -100,19 +99,21 @@
       const ansCode = ans !== undefined && ans >= 0 && ans <= 3 ? ans + 1 : 0;
       const rev = state.revealed && state.revealed[qid] ? 1 : 0;
       const bm = bmSet.has(qid) ? 1 : 0;
+      const mk = mistakeObj[qid] ? 1 : 0;
       writeBits(ansCode, 3);
       writeBits(rev, 1);
       writeBits(bm, 1);
+      writeBits(mk, 1);
     }
 
     let payload;
     if (sparseBytes.length <= denseBytes.length) {
-      header[0] = 0x01; // sparse
+      header[0] = 0x03;
       payload = new Uint8Array(header.length + sparseBytes.length);
       payload.set(header, 0);
       payload.set(sparseBytes, header.length);
     } else {
-      header[0] = 0x02; // dense
+      header[0] = 0x04;
       payload = new Uint8Array(header.length + denseBytes.length);
       payload.set(header, 0);
       payload.set(denseBytes, header.length);
@@ -129,7 +130,7 @@
     const tagList = ["all", ...Array.from(new Set(questions.map((q) => q.tag))).sort()];
 
     const strategy = bytes[0];
-    if (strategy !== 0x01 && strategy !== 0x02) throw new Error("Unsupported sync version");
+    if (strategy < 0x01 || strategy > 0x04) throw new Error("Unsupported sync version");
 
     const langBits = bytes[1];
     const modePartSpec = bytes[2];
@@ -146,21 +147,29 @@
     const answers = {};
     const revealed = {};
     const bookmarks = [];
+    const mistakeLog = {};
 
-    if (strategy === 0x01) {
+    if (strategy === 0x01 || strategy === 0x03) {
       for (let off = 11; off + 1 < bytes.length; off += 2) {
         const packed = (bytes[off] << 8) | bytes[off + 1];
         const qIdx = (packed >> 6) & 0x3ff;
         const ansCode = (packed >> 3) & 0x07;
         const rev = (packed >> 2) & 0x01;
         const bm = (packed >> 1) & 0x01;
+        const mk = strategy === 0x03 ? packed & 0x01 : 0;
         if (qIdx >= questions.length) continue;
-        const qid = questions[qIdx].id;
+        const q = questions[qIdx];
+        const qid = q.id;
         if (ansCode >= 1 && ansCode <= 4) answers[qid] = ansCode - 1;
         if (rev) revealed[qid] = true;
         if (bm) bookmarks.push(qid);
+        if (mk || (answers[qid] !== undefined && !q.correctIndices.includes(answers[qid]))) {
+          const picked = answers[qid] !== undefined && !q.correctIndices.includes(answers[qid]) ? [answers[qid]] : [];
+          mistakeLog[qid] = { count: 1, picked, lastAt: 0 };
+        }
       }
     } else {
+      const bitsPerItem = strategy === 0x04 ? 6 : 5;
       let bitPos = 0;
       const body = bytes.slice(11);
       const readBits = (count) => {
@@ -177,10 +186,16 @@
         const ansCode = readBits(3);
         const rev = readBits(1);
         const bm = readBits(1);
-        const qid = questions[i].id;
+        const mk = bitsPerItem === 6 ? readBits(1) : 0;
+        const q = questions[i];
+        const qid = q.id;
         if (ansCode >= 1 && ansCode <= 4) answers[qid] = ansCode - 1;
         if (rev) revealed[qid] = true;
         if (bm) bookmarks.push(qid);
+        if (mk || (answers[qid] !== undefined && !q.correctIndices.includes(answers[qid]))) {
+          const picked = answers[qid] !== undefined && !q.correctIndices.includes(answers[qid]) ? [answers[qid]] : [];
+          mistakeLog[qid] = { count: 1, picked, lastAt: 0 };
+        }
       }
     }
 
@@ -200,7 +215,8 @@
       flashIdx: Math.max(0, flashIdx),
       answers,
       revealed,
-      bookmarks
+      bookmarks,
+      mistakeLog
     };
   }
 

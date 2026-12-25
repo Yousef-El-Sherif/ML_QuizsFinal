@@ -216,6 +216,11 @@
           <span>🛸</span>
           <span data-i18n="modeFlash">وضع التركيز (سؤال بسؤال)</span>
         </button>
+        <button type="button" class="mode-tab mistakes-tab" data-mode="mistakes" role="tab" aria-selected="false">
+          <span>📕</span>
+          <span data-i18n="modeMistakes">سجل الأخطاء</span>
+          <span class="count-chip danger-chip" id="mistakesLogCountChip">0</span>
+        </button>
       </div>
 
       <!-- Part Tabs -->
@@ -257,6 +262,7 @@
           <option value="all">كل الحالات</option>
           <option value="unanswered">لسه ماتحلّتش</option>
           <option value="wrong">إجاباتي الغلط ❌</option>
+          <option value="mistake_log">سجل الأخطاء 📕</option>
           <option value="bookmarked">المحفوظة ⭐</option>
           <option value="warning">فيها ملاحظة دالمز ⚠️ (6)</option>
           <option value="repeated">أسئلة متكررة 🔁 (30)</option>
@@ -297,6 +303,9 @@
         </div>
       </div>
     </section>
+
+    <!-- Mistakes Log View -->
+    <section id="mistakesStage" class="mistakes-stage hidden" aria-live="polite"></section>
 
     <!-- Flashcard / Single Question Focus View -->
     <section id="flashcardStage" class="flashcard-stage hidden" aria-live="polite"></section>
